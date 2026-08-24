@@ -33,7 +33,7 @@ function setInCache(key: string, keywords: string[]): void {
   keywordsCache.set(key, { keywords, timestamp: Date.now() })
 }
 
-// Dynamic heuristic keyword generator using standard patterns: [Product] + ads/poster/design/commercial/packaging/branding
+// Dynamic heuristic keyword generator: generates 16-20 clean keywords
 function generateHeuristicKeywords(params: {
   query?: string
   adType?: string
@@ -78,20 +78,30 @@ function generateHeuristicKeywords(params: {
     `${subject} poster`,
     `${subject} design`,
     `${subject} commercial`,
-    `${subject} branding`,
     `${subject} packaging`,
+    `${subject} branding`,
     `${subject} campaign`,
     `${subject} visual identity`,
+    `${subject} billboard`,
     `${subject} social media`,
+    `${subject} typography`,
+    `${subject} photography`,
+    `${subject} 3D design`,
     `${subject} banner`,
+    `${subject} creative ad`,
+    `${subject} flyer design`,
+    `${subject} aesthetic visual`,
+    `${subject} lookbook`,
   ]
 
   if (style) {
     baseKeywords.unshift(`${style} ${subject} poster`)
     baseKeywords.unshift(`${style} ${subject} ads`)
+    baseKeywords.unshift(`${style} ${subject} commercial`)
+    baseKeywords.unshift(`${style} ${subject} design`)
   }
 
-  return baseKeywords.slice(0, 10)
+  return Array.from(new Set(baseKeywords)).slice(0, 20)
 }
 
 export async function POST(request: Request) {
@@ -108,7 +118,7 @@ export async function POST(request: Request) {
     // 1. Check in-memory cache first (0ms latency, zero API quota consumed)
     const cacheKey = getCacheKey(query || '', industry || '', designStyle || '')
     const cachedKeywords = getFromCache(cacheKey)
-    if (cachedKeywords) {
+    if (cachedKeywords && cachedKeywords.length >= 12) {
       return NextResponse.json({ keywords: cachedKeywords, cached: true })
     }
 
@@ -120,7 +130,7 @@ export async function POST(request: Request) {
       const prompt = `You are an expert visual search strategist for advertising and design platforms (Behance, Pinterest, Savee, Ads of the World, Dribbble, Yandex).
 
 Task:
-Extract the primary core product/subject from the user's brief, and generate 8 to 10 SIMPLE, HIGH-PERFORMING, UNIVERSALLY SEARCHABLE English keywords.
+Extract the primary core product/subject from the user's brief, and generate 16 to 20 SIMPLE, HIGH-PERFORMING, UNIVERSALLY SEARCHABLE English keywords.
 
 User Input:
 - Subject / Brief: "${query || 'Not specified'}"
@@ -129,7 +139,7 @@ User Input:
 
 STRICT KEYWORD FORMAT RULES:
 1. ALL KEYWORDS MUST BE IN ENGLISH ONLY.
-2. Form keywords using the primary product/service followed by universal visual keywords such as:
+2. Form 16 to 20 keywords using the primary product/service followed by universal visual keywords such as:
    - "[Product] ads"
    - "[Product] poster"
    - "[Product] design"
@@ -140,7 +150,13 @@ STRICT KEYWORD FORMAT RULES:
    - "[Product] visual identity"
    - "[Product] billboard"
    - "[Product] social media"
-   - If a style is selected, include 2 style-specific combinations like "[Style] [Product] ads" or "[Style] [Product] poster".
+   - "[Product] typography"
+   - "[Product] photography"
+   - "[Product] 3D design"
+   - "[Product] banner"
+   - "[Product] creative ad"
+   - "[Product] flyer design"
+   - If a style is selected, include style-specific combinations like "[Style] [Product] ads", "[Style] [Product] poster", "[Style] [Product] commercial".
 3. Keep every keyword very simple and 2 to 3 words maximum so it works seamlessly on all search engines (Pinterest, Behance, Ads of the World, Savee, Frameset, Graphis).
 4. Output STRICT JSON format only:
 {
@@ -152,7 +168,15 @@ STRICT KEYWORD FORMAT RULES:
     "Burger packaging",
     "Burger branding",
     "Burger campaign",
-    "Burger visual identity"
+    "Burger visual identity",
+    "Burger billboard",
+    "Burger social media",
+    "Burger typography",
+    "Burger photography",
+    "Burger 3D design",
+    "Burger banner",
+    "Burger creative ad",
+    "Burger flyer design"
   ]
 }`
 
@@ -184,11 +208,15 @@ STRICT KEYWORD FORMAT RULES:
 
           const parsed = JSON.parse(text)
           if (parsed.keywords && Array.isArray(parsed.keywords) && parsed.keywords.length > 0) {
-            const cleaned = parsed.keywords
-              .map((k: string) => String(k).trim())
-              .filter((k: string) => k.length > 0)
+            const cleaned: string[] = Array.from(
+              new Set(
+                parsed.keywords
+                  .map((k: string) => String(k).trim())
+                  .filter((k: string) => k.length > 0)
+              )
+            ) as string[]
 
-            if (cleaned.length > 0) {
+            if (cleaned.length >= 10) {
               setInCache(cacheKey, cleaned)
               return NextResponse.json({ keywords: cleaned })
             }

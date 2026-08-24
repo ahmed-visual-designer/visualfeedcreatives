@@ -78,10 +78,9 @@ export default function SearchPage() {
     })
   }
 
-  function handleOpenAllNoLogin() {
-    const topPlatforms = PLATFORMS.slice(0, 4)
-    topPlatforms.forEach((p) => {
-      window.open(p.noLoginUrl(effectiveQuery), '_blank')
+  function handleOpenAll() {
+    PLATFORMS.forEach((p) => {
+      window.open(p.searchUrl(effectiveQuery), '_blank')
     })
   }
 
@@ -365,7 +364,7 @@ export default function SearchPage() {
               </div>
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                 {effectiveQuery
-                  ? 'Click Direct Search or No-Login Bypass to inspect visual references across each library:'
+                  ? 'Click any platform below to view direct visual results in real-time:'
                   : 'Click any platform to browse directly or type a keyword above to search instantly:'}
               </p>
             </div>
@@ -383,12 +382,12 @@ export default function SearchPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleOpenAllNoLogin}
+                  onClick={handleOpenAll}
                   className="btn-secondary"
                   style={{ fontSize: '13px', padding: '9px 18px' }}
-                  title="Open visual search feeds with zero sign-in walls"
+                  title="Open all 12 platform search results in new tabs"
                 >
-                  ⚡ Browse No-Login
+                  ↗ Open All 12 Engines
                 </button>
               </div>
             )}
@@ -404,7 +403,6 @@ export default function SearchPage() {
           >
             {PLATFORMS.map((platform) => {
               const searchLink = platform.searchUrl(effectiveQuery)
-              const noLoginLink = platform.noLoginUrl(effectiveQuery)
 
               return (
                 <div
@@ -478,42 +476,28 @@ export default function SearchPage() {
                     </div>
                   </div>
 
-                  {/* Dual Action Buttons */}
-                  <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
+                  {/* Single Clean Prominent Full-Width Action Button */}
+                  <div style={{ display: 'flex', marginTop: 'auto' }}>
                     <a
                       href={searchLink}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn-primary"
                       style={{
-                        flex: 1,
-                        padding: '9px 12px',
-                        fontSize: '12px',
+                        width: '100%',
+                        padding: '10px 14px',
+                        fontSize: '13px',
                         textDecoration: 'none',
                         textAlign: 'center',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
                       }}
                     >
-                      {effectiveQuery ? 'Direct Search ↗' : 'Visit Site ↗'}
+                      <span>{effectiveQuery ? `Search on ${platform.name}` : `Visit ${platform.name}`}</span>
+                      <span>↗</span>
                     </a>
-
-                    {effectiveQuery && (
-                      <a
-                        href={noLoginLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-secondary"
-                        style={{
-                          padding: '9px 12px',
-                          fontSize: '11px',
-                          textDecoration: 'none',
-                          color: '#001f60',
-                          whiteSpace: 'nowrap',
-                        }}
-                        title="Search visuals directly with zero login wall"
-                      >
-                        ⚡ No-Login
-                      </a>
-                    )}
                   </div>
                 </div>
               )

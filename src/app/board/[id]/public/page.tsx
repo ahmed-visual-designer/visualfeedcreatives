@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import Footer from '@/components/Footer'
 import { getPlatformIcon } from '@/components/PlatformIcons'
 import { getLocalBoard } from '@/lib/boardStore'
 import { Board, BoardItem } from '@/lib/types'
@@ -349,6 +350,8 @@ export default function PublicBoardPage() {
           </div>
         </div>
       )}
+
+      <Footer />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Header from '@/components/Header'
+import Footer from '@/components/Footer'
 import { getLocalBoards, createLocalBoard, deleteLocalBoard } from '@/lib/boardStore'
 import { Board } from '@/lib/types'
 
@@ -320,6 +321,8 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      <Footer />
     </div>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Header from '@/components/Header'
+import Footer from '@/components/Footer'
 import { getPlatformIcon } from '@/components/PlatformIcons'
 import {
   PLATFORMS,
@@ -520,6 +521,8 @@ export default function SearchPage() {
           </div>
         </div>
       </main>
+
+      <Footer />
     </div>
   )
 }

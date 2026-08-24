@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Header from '@/components/Header'
+import Footer from '@/components/Footer'
 import { getPlatformIcon } from '@/components/PlatformIcons'
 import {
   getLocalBoard,
@@ -1004,6 +1005,8 @@ export default function BoardDetailPage() {
           </div>
         </div>
       )}
+
+      <Footer />
     </div>
   )
 }

@@ -1,27 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { logout, getCurrentUserEmail } from '@/app/auth/actions'
 
-interface HeaderProps {
-  userEmail?: string | null
-}
-
-export default function Header({ userEmail: initialEmail }: HeaderProps) {
+export default function Header() {
   const pathname = usePathname()
-  const [email, setEmail] = useState<string | null>(initialEmail || null)
-
-  useEffect(() => {
-    if (initialEmail !== undefined) {
-      setEmail(initialEmail)
-      return
-    }
-    getCurrentUserEmail().then((userEmail) => {
-      if (userEmail) setEmail(userEmail)
-    })
-  }, [initialEmail])
 
   const navLinks = [
     { href: '/search', label: 'AI Search' },
@@ -43,7 +27,7 @@ export default function Header({ userEmail: initialEmail }: HeaderProps) {
       >
         {/* Brand Logo: Visual Feed */}
         <Link
-          href="/dashboard"
+          href="/"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -143,40 +127,23 @@ export default function Header({ userEmail: initialEmail }: HeaderProps) {
           })}
         </nav>
 
-        {/* User Profile / Status */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {email ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div
-                style={{
-                  padding: '6px 14px',
-                  background: 'rgba(255, 255, 255, 0.8)',
-                  border: '1px solid rgba(0, 31, 96, 0.1)',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '12px',
-                  fontWeight: 500,
-                  color: '#001f60',
-                  maxWidth: '180px',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {email}
-              </div>
-              <form action={logout}>
-                <button
-                  type="submit"
-                  className="btn-ghost"
-                  style={{ fontSize: '12px', padding: '6px 12px' }}
-                >
-                  Sign Out
-                </button>
-              </form>
-            </div>
+        {/* Quick Action CTA Button */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {pathname === '/dashboard' ? (
+            <Link
+              href="/search"
+              className="btn-primary"
+              style={{ padding: '8px 18px', fontSize: '13px' }}
+            >
+              ✦ Search Engines
+            </Link>
           ) : (
-            <Link href="/login" className="btn-secondary" style={{ padding: '8px 18px', fontSize: '13px' }}>
-              Sign In
+            <Link
+              href="/dashboard"
+              className="btn-primary"
+              style={{ padding: '8px 18px', fontSize: '13px' }}
+            >
+              🎨 My Mood Boards
             </Link>
           )}
         </div>

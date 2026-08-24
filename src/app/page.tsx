@@ -1,69 +1,120 @@
-import Image from "next/image";
+import Link from 'next/link'
+import { PLATFORMS } from '@/lib/constants'
+import { getPlatformIcon } from '@/components/PlatformIcons'
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main
+      style={{
+        position: 'relative',
+        zIndex: 1,
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '32px 24px',
+      }}
+    >
+      <div style={{ textAlign: 'center', maxWidth: '780px', animation: 'fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1)' }}>
+        {/* Brand Badge */}
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '6px 16px',
+            background: 'rgba(255, 77, 0, 0.12)',
+            border: '1px solid rgba(255, 77, 0, 0.3)',
+            borderRadius: 'var(--radius-full)',
+            fontSize: '12px',
+            fontWeight: 700,
+            color: '#ff6b2b',
+            marginBottom: '28px',
+            boxShadow: '0 4px 20px rgba(255, 77, 0, 0.2)',
+          }}
+        >
+          <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#ff4d00', boxShadow: '0 0 8px #ff4d00' }} />
+          VISUAL FEED CREATIVE RESEARCH SUITE
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Headline */}
+        <h1
+          style={{
+            fontFamily: 'Space Grotesk, sans-serif',
+            fontSize: 'clamp(38px, 6vw, 68px)',
+            fontWeight: 800,
+            lineHeight: 1.08,
+            letterSpacing: '-0.03em',
+            marginBottom: '24px',
+          }}
+        >
+          Next-Gen Visual Research,{' '}
+          <span className="gradient-orange">Accelerated.</span>
+        </h1>
+
+        <p
+          style={{
+            fontSize: 'clamp(16px, 2vw, 19px)',
+            color: 'var(--text-secondary)',
+            lineHeight: 1.65,
+            marginBottom: '40px',
+            maxWidth: '660px',
+            margin: '0 auto 40px',
+          }}
+        >
+          Generate precision design keywords, explore 12 world-class visual engines instantly without sign-in barriers, and assemble curated mood boards in one seamless space.
+        </p>
+
+        {/* CTA Buttons */}
+        <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '60px' }}>
+          <Link href="/search" className="btn-primary" style={{ padding: '14px 34px', fontSize: '15px' }}>
+            ✦ Launch AI Search
+          </Link>
+          <Link href="/dashboard" className="btn-secondary" style={{ padding: '14px 30px', fontSize: '15px' }}>
+            Open Mood Boards
+          </Link>
         </div>
-      </main>
-    </div>
-  );
+
+        {/* 12 Platforms Glass Strip */}
+        <div
+          className="glass-card"
+          style={{
+            padding: '20px 24px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            maxWidth: '740px',
+            margin: '0 auto',
+          }}
+        >
+          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginRight: '4px' }}>
+            Supported Platforms:
+          </span>
+          {PLATFORMS.map((p) => (
+            <div
+              key={p.id}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '5px 12px',
+                background: 'rgba(255, 255, 255, 0.04)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                borderRadius: 'var(--radius-full)',
+                fontSize: '12px',
+                fontWeight: 500,
+                color: 'var(--text-secondary)',
+              }}
+            >
+              {getPlatformIcon(p.id, 14, p.color)}
+              <span>{p.name}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </main>
+  )
 }

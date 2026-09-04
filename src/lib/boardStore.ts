@@ -2,58 +2,7 @@ import { Board, BoardItem } from './types'
 
 const STORAGE_KEY = 'visualfeed_boards_v1'
 
-const DEFAULT_BOARDS: Board[] = [
-  {
-    id: 'sample-board-1',
-    name: 'Summer Campaign 2026',
-    description: 'Visual references for high-end summer fashion campaign',
-    is_public: true,
-    public_slug: 'summer-campaign-2026',
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    items: [
-      {
-        id: 'item-1',
-        board_id: 'sample-board-1',
-        url: 'https://www.behance.net/gallery/190823451/Editorial-Summer',
-        title: 'Editorial Summer Sunlight & Shadows',
-        description: 'Vibrant Mediterranean lighting aesthetic',
-        image_url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop&q=80',
-        platform: 'Behance',
-        platform_id: 'behance',
-        platform_color: '#1769FF',
-        position: 0,
-        created_at: new Date().toISOString(),
-      },
-      {
-        id: 'item-2',
-        board_id: 'sample-board-1',
-        url: 'https://www.pinterest.com/pin/luxury-typography/',
-        title: 'Minimalist Editorial Layout & Serif Type',
-        description: 'Clean whitespace and bold serif headings',
-        image_url: 'https://images.unsplash.com/photo-1513094735237-8f2714d57c13?w=800&auto=format&fit=crop&q=80',
-        platform: 'Pinterest',
-        platform_id: 'pinterest',
-        platform_color: '#E60023',
-        position: 1,
-        created_at: new Date().toISOString(),
-      },
-      {
-        id: 'item-3',
-        board_id: 'sample-board-1',
-        url: 'https://film-grab.com/summer-cinematography',
-        title: '35mm Film Grain Color Grading',
-        description: 'Warm pastel tones and cinematic crop',
-        image_url: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=800&auto=format&fit=crop&q=80',
-        platform: 'Film Grab',
-        platform_id: 'filmgrab',
-        platform_color: '#F59E0B',
-        position: 2,
-        created_at: new Date().toISOString(),
-      },
-    ],
-  },
-]
+const DEFAULT_BOARDS: Board[] = []
 
 export function getLocalBoards(): Board[] {
   if (typeof window === 'undefined') return DEFAULT_BOARDS

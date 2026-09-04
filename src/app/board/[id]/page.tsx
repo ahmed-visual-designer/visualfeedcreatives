@@ -256,6 +256,9 @@ export default function BoardDetailPage() {
   const [shareCopied, setShareCopied] = useState(false)
   const [shareModalOpen, setShareModalOpen] = useState(false)
 
+  // FAB state
+  const [fabModalOpen, setFabModalOpen] = useState(false)
+
   // Drag and drop sensors for sorting
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -567,6 +570,7 @@ export default function BoardDetailPage() {
       setInputUrl('')
       setCustomImageUrl('')
       setShowAdvanced(false)
+      setFabModalOpen(false)
       showToast('✓ Reference added to moodboard!')
     } catch (err: any) {
       setAddError(err.message || 'Could not fetch image automatically. You can paste a direct image URL.')
@@ -1002,6 +1006,125 @@ export default function BoardDetailPage() {
                 Done
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Action Button (+) */}
+      <button
+        onClick={() => setFabModalOpen(true)}
+        style={{
+          position: 'fixed',
+          bottom: '40px',
+          right: '40px',
+          width: '64px',
+          height: '64px',
+          borderRadius: '50%',
+          backgroundColor: '#ff6b2b',
+          color: 'white',
+          fontSize: '36px',
+          fontWeight: 400,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 8px 30px rgba(255, 107, 43, 0.4)',
+          border: 'none',
+          cursor: 'pointer',
+          zIndex: 50,
+          transition: 'transform 0.2s, box-shadow 0.2s',
+          lineHeight: 1,
+          paddingBottom: '6px' // optical center
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.transform = 'scale(1.05)'
+          e.currentTarget.style.boxShadow = '0 12px 40px rgba(255, 107, 43, 0.5)'
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = 'scale(1)'
+          e.currentTarget.style.boxShadow = '0 8px 30px rgba(255, 107, 43, 0.4)'
+        }}
+        title="Add Website to Board"
+      >
+        +
+      </button>
+
+      {/* FAB Add Item Modal */}
+      {fabModalOpen && (
+        <div className="modal-overlay" onClick={() => setFabModalOpen(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '540px', padding: '34px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+              <div>
+                <h2 style={{ fontFamily: 'Space Grotesk, sans-serif', fontSize: '24px', fontWeight: 800, marginBottom: '6px' }}>
+                  Add to Moodboard
+                </h2>
+                <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
+                  Paste a link to any website or image.
+                </p>
+              </div>
+              <button
+                onClick={() => setFabModalOpen(false)}
+                className="btn-ghost"
+                style={{ padding: '6px', fontSize: '14px', color: 'var(--text-muted)' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAddItem} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                  Reference URL *
+                </label>
+                <input
+                  type="url"
+                  required
+                  value={inputUrl}
+                  onChange={(e) => setInputUrl(e.target.value)}
+                  placeholder="https://example.com/image.jpg"
+                  className="input-glass"
+                  style={{ width: '100%', fontSize: '14px' }}
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced(!showAdvanced)}
+                  className="btn-ghost"
+                  style={{ fontSize: '12px', padding: '4px 8px', color: 'var(--text-muted)', marginBottom: '8px' }}
+                >
+                  {showAdvanced ? '− Hide custom image URL' : '+ Custom image URL (Optional)'}
+                </button>
+                {showAdvanced && (
+                  <input
+                    type="url"
+                    value={customImageUrl}
+                    onChange={(e) => setCustomImageUrl(e.target.value)}
+                    placeholder="Direct image link (jpg / png / webp)..."
+                    className="input-glass"
+                    style={{ width: '100%', fontSize: '13px', padding: '10px 14px' }}
+                  />
+                )}
+              </div>
+
+              {addError && (
+                <div style={{ color: '#fca5a5', fontSize: '13px' }}>
+                  {addError}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
+                <button
+                  type="submit"
+                  disabled={addingItem || !inputUrl.trim()}
+                  className="btn-primary"
+                  style={{ padding: '12px 28px', fontSize: '14px' }}
+                >
+                  {addingItem ? <span className="spinner" /> : 'Save to Board'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import { getPlatformIcon } from '@/components/PlatformIcons'
@@ -21,6 +21,57 @@ export default function SearchPage() {
   const [targetAudience, setTargetAudience] = useState('')
   const [targetPlatform, setTargetPlatform] = useState('')
 
+  // Custom platforms state
+  const [customPlatforms, setCustomPlatforms] = useState<any[]>([])
+  const [showAddPlatform, setShowAddPlatform] = useState(false)
+  const [newPlatformName, setNewPlatformName] = useState('')
+  const [newPlatformUrl, setNewPlatformUrl] = useState('')
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('visualfeed_custom_platforms_v1')
+      if (saved) {
+        setCustomPlatforms(JSON.parse(saved))
+      }
+    } catch (e) {}
+  }, [])
+
+  function handleAddCustomPlatform(e: React.FormEvent) {
+    e.preventDefault()
+    if (!newPlatformName.trim() || !newPlatformUrl.trim()) return
+
+    const newPlatform = {
+      id: 'custom_' + Date.now(),
+      name: newPlatformName.trim(),
+      color: '#001f60',
+      homeUrl: newPlatformUrl.split('?')[0],
+      searchUrlTemplate: newPlatformUrl,
+    }
+
+    const updated = [...customPlatforms, newPlatform]
+    setCustomPlatforms(updated)
+    localStorage.setItem('visualfeed_custom_platforms_v1', JSON.stringify(updated))
+    
+    setNewPlatformName('')
+    setNewPlatformUrl('')
+    setShowAddPlatform(false)
+  }
+
+  const allPlatforms = [
+    ...PLATFORMS,
+    ...customPlatforms.map((cp) => ({
+      id: cp.id,
+      name: cp.name,
+      color: cp.color,
+      homeUrl: cp.homeUrl,
+      searchUrl: (keyword?: string) =>
+        keyword?.trim()
+          ? cp.searchUrlTemplate.includes('{query}')
+            ? cp.searchUrlTemplate.replace('{query}', encodeURIComponent(keyword.trim()))
+            : `${cp.searchUrlTemplate}${cp.searchUrlTemplate.includes('?') ? '&q=' : '?q='}${encodeURIComponent(keyword.trim())}`
+          : cp.homeUrl,
+    }))
+  ]
   // Empty initial keywords (generated on user demand)
   const [keywords, setKeywords] = useState<string[]>([])
   const [selectedKeyword, setSelectedKeyword] = useState<string>('')
@@ -79,7 +130,7 @@ export default function SearchPage() {
   }
 
   function handleOpenAll() {
-    PLATFORMS.forEach((p) => {
+    allPlatforms.forEach((p) => {
       window.open(p.searchUrl(effectiveQuery), '_blank')
     })
   }
@@ -121,7 +172,7 @@ export default function SearchPage() {
             Search Across <span className="gradient-orange">12 Visual Inspiration Libraries</span>
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '15px', maxWidth: '680px', margin: '0 auto' }}>
-            Input your project theme to generate high-precision English design keywords, then explore instant visual search results across all platforms without login friction.
+            اللهم صل على سيدنا محمد 🇵🇸 🤍
           </p>
         </div>
 
@@ -401,7 +452,7 @@ export default function SearchPage() {
               gap: '18px',
             }}
           >
-            {PLATFORMS.map((platform) => {
+            {allPlatforms.map((platform) => {
               const searchLink = platform.searchUrl(effectiveQuery)
 
               return (
@@ -502,8 +553,90 @@ export default function SearchPage() {
                 </div>
               )
             })}
+
+            {/* Add Custom Platform Card */}
+            <div
+              style={{
+                padding: '20px 18px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                alignItems: 'center',
+                gap: '16px',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px dashed rgba(0, 31, 96, 0.2)',
+                background: 'rgba(255, 255, 255, 0.4)',
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+                minHeight: '180px',
+              }}
+              onClick={() => setShowAddPlatform(true)}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.8)'
+                e.currentTarget.style.borderColor = '#ff4d00'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.4)'
+                e.currentTarget.style.borderColor = 'rgba(0, 31, 96, 0.2)'
+              }}
+            >
+              <div style={{ fontSize: '32px', color: '#ff4d00' }}>+</div>
+              <div style={{ fontSize: '14px', fontWeight: 600, color: '#001f60' }}>Add Custom Site</div>
+            </div>
           </div>
         </div>
+
+        {/* Add Platform Modal */}
+        {showAddPlatform && (
+          <div style={{
+            position: 'fixed',
+            top: 0, left: 0, right: 0, bottom: 0,
+            backgroundColor: 'rgba(0, 31, 96, 0.4)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999
+          }}>
+            <div className="glass-card" style={{ width: '100%', maxWidth: '400px', padding: '24px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <h3 style={{ margin: 0, fontSize: '18px', color: '#001f60' }}>Add Search Platform</h3>
+                <button type="button" onClick={() => setShowAddPlatform(false)} style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer', color: 'var(--text-muted)' }}>✕</button>
+              </div>
+              
+              <form onSubmit={handleAddCustomPlatform} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#001f60' }}>Site Name</label>
+                  <input
+                    required
+                    type="text"
+                    value={newPlatformName}
+                    onChange={(e) => setNewPlatformName(e.target.value)}
+                    placeholder="e.g. My Inspiration Site"
+                    className="input-glass"
+                    style={{ width: '100%', padding: '12px' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '6px', color: '#001f60' }}>Search URL</label>
+                  <p style={{ fontSize: '11px', color: 'var(--text-muted)', margin: '0 0 6px 0' }}>Add <code>{'{query}'}</code> where the search text should go.</p>
+                  <input
+                    required
+                    type="url"
+                    value={newPlatformUrl}
+                    onChange={(e) => setNewPlatformUrl(e.target.value)}
+                    placeholder="https://example.com/search?q={query}"
+                    className="input-glass"
+                    style={{ width: '100%', padding: '12px' }}
+                  />
+                </div>
+                <button type="submit" className="btn-primary" style={{ padding: '12px', marginTop: '8px' }}>
+                  Add Platform
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
       </main>
 
       <Footer />

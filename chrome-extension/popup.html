@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Save to Moodboard Status</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      width: 280px;
+      padding: 16px;
+      margin: 0;
+      background-color: #020612;
+      color: white;
+      text-align: center;
+    }
+    .status-icon {
+      font-size: 36px;
+      margin-bottom: 8px;
+    }
+    .title {
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #9ca3af;
+      margin-bottom: 16px;
+    }
+    .btn-primary {
+      background: #ff4d00;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.2s;
+    }
+    .btn-primary:hover {
+      background: #e64500;
+    }
+  </style>
+</head>
+<body>
+  <div class="status-icon">🚀</div>
+  <div class="title">Extension Active</div>
+  <div class="subtitle">Hover over images on any website to save them to your moodboard.</div>
+  
+  <button id="openAppBtn" class="btn-primary">Open Dashboard ↗</button>
+
+  <script src="popup.js"></script>
+</body>
+</html>

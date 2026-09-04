@@ -6,7 +6,56 @@ import { useRouter } from 'next/navigation'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import { getLocalBoards, createLocalBoard, deleteLocalBoard } from '@/lib/boardStore'
-import { Board } from '@/lib/types'
+import { Board, BoardItem } from '@/lib/types'
+import { getPlatformIcon } from '@/components/PlatformIcons'
+
+function ThumbnailImage({ item }: { item: BoardItem }) {
+  const [error, setError] = useState(false)
+
+  if (error || !item.image_url) {
+    return (
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: '#0f172a',
+          color: '#64748b',
+          fontSize: '11px',
+          padding: '8px',
+          textAlign: 'center'
+        }}
+      >
+        <div style={{ marginBottom: '4px' }}>
+          {item.platform_id ? getPlatformIcon(item.platform_id, 20, item.platform_color) : '✦'}
+        </div>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>
+          {item.title}
+        </span>
+      </div>
+    )
+  }
+
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={item.image_url}
+      alt={item.title}
+      referrerPolicy="no-referrer"
+      loading="lazy"
+      onError={() => setError(true)}
+      style={{
+        width: '100%',
+        height: '100%',
+        objectFit: 'cover',
+        display: 'block',
+      }}
+    />
+  )
+}
 
 export default function DashboardPage() {
   const router = useRouter()
@@ -165,19 +214,7 @@ export default function DashboardPage() {
                               backgroundColor: '#061539',
                             }}
                           >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={item.image_url}
-                              alt={item.title}
-                              referrerPolicy="no-referrer"
-                              loading="lazy"
-                              style={{
-                                width: '100%',
-                                height: '100%',
-                                objectFit: 'cover',
-                                display: 'block',
-                              }}
-                            />
+                            <ThumbnailImage item={item} />
                           </div>
                         ))
                       ) : (

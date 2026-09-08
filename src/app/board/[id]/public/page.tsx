@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import { getPlatformIcon } from '@/components/PlatformIcons'
-import { getLocalBoard } from '@/lib/boardStore'
+import { getBoardAsync } from '@/lib/boardStore'
 import { Board, BoardItem } from '@/lib/types'
 
 function PublicCard({
@@ -126,9 +126,16 @@ export default function PublicBoardPage() {
 
   useEffect(() => {
     if (!boardId) return
-    const loaded = getLocalBoard(boardId)
-    setBoard(loaded || null)
-    setLoading(false)
+    let isMounted = true
+    getBoardAsync(boardId).then((loaded) => {
+      if (isMounted) {
+        setBoard(loaded || null)
+        setLoading(false)
+      }
+    })
+    return () => {
+      isMounted = false
+    }
   }, [boardId])
 
   if (loading) {

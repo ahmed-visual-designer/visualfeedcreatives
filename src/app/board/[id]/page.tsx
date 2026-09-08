@@ -7,11 +7,14 @@ import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import { getPlatformIcon } from '@/components/PlatformIcons'
 import {
-  getLocalBoard,
+  getBoardAsync,
   addLocalItem,
   deleteLocalItem,
   updateLocalBoardItems,
   toggleLocalBoardPublic,
+  subscribeBoards,
+  optimizeImageBlob,
+  exportBoardJson,
 } from '@/lib/boardStore'
 import { Board, BoardItem } from '@/lib/types'
 import {
@@ -271,9 +274,9 @@ export default function BoardDetailPage() {
     })
   )
 
-  const refreshBoard = useCallback(() => {
+  const refreshBoard = useCallback(async () => {
     if (!boardId) return
-    const loaded = getLocalBoard(boardId)
+    const loaded = await getBoardAsync(boardId)
     if (loaded) {
       setBoard(loaded)
       setItems(loaded.items || [])
@@ -282,14 +285,26 @@ export default function BoardDetailPage() {
 
   useEffect(() => {
     if (!boardId) return
-    const loaded = getLocalBoard(boardId)
-    if (loaded) {
-      setBoard(loaded)
-      setItems(loaded.items || [])
-    } else {
-      router.push('/dashboard')
+    let isMounted = true
+    getBoardAsync(boardId).then((loaded) => {
+      if (!isMounted) return
+      if (loaded) {
+        setBoard(loaded)
+        setItems(loaded.items || [])
+      } else {
+        router.push('/dashboard')
+      }
+    })
+
+    const unsubscribe = subscribeBoards(() => {
+      if (isMounted) refreshBoard()
+    })
+
+    return () => {
+      isMounted = false
+      unsubscribe()
     }
-  }, [boardId, router])
+  }, [boardId, router, refreshBoard])
 
   // Helper to add direct base64 or url item
   const handleAddDirectItem = useCallback(
@@ -309,7 +324,35 @@ export default function BoardDetailPage() {
       const isInputFocused =
         activeEl?.tagName === 'INPUT' || activeEl?.tagName === 'TEXTAREA'
 
-      // 1. Check if paste contains an Image Blob (e.g. screenshot taken by user)
+      // 1. Check if paste contains HTML with an <img> tag (e.g. copied from Pinterest, Behance, Google Images, or any website)
+      const htmlText = e.clipboardData?.getData('text/html')
+      if (htmlText) {
+        const imgMatch = htmlText.match(/<img[^>]+src=["']([^"']+)["']/i)
+        if (imgMatch && imgMatch[1]) {
+          const imgSrc = imgMatch[1]
+          if (imgSrc.startsWith('http://') || imgSrc.startsWith('https://')) {
+            e.preventDefault()
+            try {
+              const hostname = new URL(imgSrc).hostname.replace('www.', '')
+              handleAddDirectItem(
+                {
+                  url: imgSrc,
+                  title: `Reference from ${hostname}`,
+                  description: 'Pasted directly from web image',
+                  image_url: imgSrc,
+                  platform: hostname.includes('pinimg') || hostname.includes('pinterest') ? 'Pinterest' : 'Web Image',
+                  platform_id: 'web',
+                  platform_color: '#ff4d00',
+                },
+                '✨ High-res image added from web clipboard!'
+              )
+              return
+            } catch {}
+          }
+        }
+      }
+
+      // 2. Check if paste contains an Image Blob (e.g. screenshot taken by user)
       const items = e.clipboardData?.items
       if (items) {
         for (let i = 0; i < items.length; i++) {
@@ -318,34 +361,30 @@ export default function BoardDetailPage() {
             e.preventDefault()
             const file = item.getAsFile()
             if (file) {
-              const reader = new FileReader()
-              reader.onload = (event) => {
-                const base64 = event.target?.result as string
-                const timeStr = new Date().toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })
-                handleAddDirectItem(
-                  {
-                    url: '#',
-                    title: `Screenshot ${timeStr}`,
-                    description: 'Pasted from clipboard screenshot',
-                    image_url: base64,
-                    platform: 'Screenshot',
-                    platform_id: 'web',
-                    platform_color: '#ff4d00',
-                  },
-                  '📸 Screenshot added to moodboard!'
-                )
-              }
-              reader.readAsDataURL(file)
+              const optimized = await optimizeImageBlob(file)
+              const timeStr = new Date().toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+              handleAddDirectItem(
+                {
+                  url: '#',
+                  title: `Screenshot ${timeStr}`,
+                  description: 'Pasted from clipboard screenshot',
+                  image_url: optimized,
+                  platform: 'Screenshot',
+                  platform_id: 'web',
+                  platform_color: '#ff4d00',
+                },
+                '📸 Screenshot added to moodboard!'
+              )
               return
             }
           }
         }
       }
 
-      // 2. Check if paste is a URL string and user is NOT typing in an input
+      // 3. Check if paste is a URL string and user is NOT typing in an input
       if (!isInputFocused) {
         const text = e.clipboardData?.getData('text')?.trim()
         if (text && (text.startsWith('http://') || text.startsWith('https://') || text.startsWith('data:image/'))) {
@@ -364,6 +403,27 @@ export default function BoardDetailPage() {
               '✨ Image added to moodboard!'
             )
             return
+          }
+
+          // Check if it is a direct image URL by extension
+          const isDirectImage = /\.(jpg|jpeg|png|webp|gif|svg)(\?.*)?$/i.test(text)
+          if (isDirectImage) {
+            try {
+              const hostname = new URL(text).hostname.replace('www.', '')
+              handleAddDirectItem(
+                {
+                  url: text,
+                  title: `Image from ${hostname}`,
+                  description: 'Direct image link',
+                  image_url: text,
+                  platform: 'Web Image',
+                  platform_id: 'web',
+                  platform_color: '#ff4d00',
+                },
+                '🖼️ Direct image added to moodboard!'
+              )
+              return
+            } catch {}
           }
 
           showToast('⏳ Extracting preview from pasted URL...')
@@ -436,24 +496,20 @@ export default function BoardDetailPage() {
         const imageFiles = files.filter((f) => f.type.startsWith('image/'))
 
         for (const file of imageFiles) {
-          const reader = new FileReader()
-          reader.onload = (event) => {
-            const base64 = event.target?.result as string
-            const cleanName = file.name.replace(/\.[^/.]+$/, '')
-            handleAddDirectItem(
-              {
-                url: '#',
-                title: cleanName || 'Dropped Image',
-                description: `Local file: ${file.name}`,
-                image_url: base64,
-                platform: 'Local File',
-                platform_id: 'web',
-                platform_color: '#ff4d00',
-              },
-              `📥 Added "${cleanName}" to moodboard!`
-            )
-          }
-          reader.readAsDataURL(file)
+          const optimized = await optimizeImageBlob(file)
+          const cleanName = file.name.replace(/\.[^/.]+$/, '')
+          handleAddDirectItem(
+            {
+              url: '#',
+              title: cleanName || 'Dropped Image',
+              description: `Local file: ${file.name}`,
+              image_url: optimized,
+              platform: 'Local File',
+              platform_id: 'web',
+              platform_color: '#ff4d00',
+            },
+            `📥 Added "${cleanName}" to moodboard!`
+          )
         }
         return
       }
@@ -572,8 +628,9 @@ export default function BoardDetailPage() {
       setShowAdvanced(false)
       setFabModalOpen(false)
       showToast('✓ Reference added to moodboard!')
-    } catch (err: any) {
-      setAddError(err.message || 'Could not fetch image automatically. You can paste a direct image URL.')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Could not fetch image automatically. You can paste a direct image URL.'
+      setAddError(msg)
     } finally {
       setAddingItem(false)
     }
@@ -997,7 +1054,26 @@ export default function BoardDetailPage() {
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            {/* Privacy Guarantee Box */}
+            <div style={{ padding: '14px 16px', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', borderRadius: 'var(--radius-md)', marginBottom: '20px', display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <span style={{ fontSize: '18px' }}>🔒</span>
+              <div style={{ fontSize: '12px', color: '#065f46', lineHeight: 1.5 }}>
+                <strong>خصوصية تامة وشغل معزول:</strong> هذا المود بورد محفوظ محلياً على جهازك فقط. إرسال رابط الموقع الرئيسي لأي شخص يفتح له مساحة جديدة نظيفة تماماً ولن يرى عملك إطلاقاً.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  exportBoardJson(board.id)
+                  showToast('📥 تم تصدير نسخة احتياطية من المود بورد!')
+                }}
+                className="btn-ghost"
+                style={{ fontSize: '12px', color: '#001f60', padding: '8px 14px', border: '1px solid rgba(0,31,96,0.15)', borderRadius: 'var(--radius-md)' }}
+              >
+                📥 Export Backup (JSON)
+              </button>
               <button
                 onClick={() => setShareModalOpen(false)}
                 className="btn-secondary"

@@ -11,6 +11,7 @@ import {
   DESIGN_STYLES,
   TARGET_AUDIENCES,
   TARGET_PLATFORMS,
+  adaptQueryForPlatform,
 } from '@/lib/constants'
 
 export default function SearchPage() {
@@ -231,17 +232,17 @@ export default function SearchPage() {
                 borderTop: '1px solid rgba(0, 31, 96, 0.08)',
               }}
             >
-              {/* Ad Objective */}
+              {/* Deliverable / Category */}
               <div>
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#001f60', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '6px' }}>
-                  Objective / Type
+                  Deliverable / Category
                 </label>
                 <select
                   value={adType}
                   onChange={(e) => setAdType(e.target.value)}
                   className="select-glass"
                 >
-                  <option value="">All Objectives</option>
+                  <option value="">⚡ All Deliverables & Categories</option>
                   {AD_TYPES.map((t) => (
                     <option key={t.value} value={t.value}>{t.label}</option>
                   ))}
@@ -527,6 +528,32 @@ export default function SearchPage() {
                     </div>
                   </div>
 
+                  {/* Smart Platform Query Indicator (e.g. for Frameset / Film-Grab) */}
+                  {(() => {
+                    const platformQuery = adaptQueryForPlatform(platform.id, effectiveQuery)
+                    const isAdapted = Boolean(effectiveQuery && platformQuery !== effectiveQuery)
+                    if (!isAdapted) return null
+                    return (
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          color: '#047857',
+                          background: 'rgba(16, 185, 129, 0.08)',
+                          border: '1px solid rgba(16, 185, 129, 0.25)',
+                          borderRadius: '6px',
+                          padding: '4px 8px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          fontWeight: 600,
+                        }}
+                      >
+                        <span>🎬</span>
+                        <span>Auto-adapted for film stills: &ldquo;{platformQuery}&rdquo;</span>
+                      </div>
+                    )
+                  })()}
+
                   {/* Single Clean Prominent Full-Width Action Button */}
                   <div style={{ display: 'flex', marginTop: 'auto' }}>
                     <a
@@ -546,7 +573,13 @@ export default function SearchPage() {
                         gap: '6px',
                       }}
                     >
-                      <span>{effectiveQuery ? `Search on ${platform.name}` : `Visit ${platform.name}`}</span>
+                      <span>
+                        {effectiveQuery
+                          ? adaptQueryForPlatform(platform.id, effectiveQuery) !== effectiveQuery
+                            ? `Search "${adaptQueryForPlatform(platform.id, effectiveQuery)}" on ${platform.name}`
+                            : `Search on ${platform.name}`
+                          : `Visit ${platform.name}`}
+                      </span>
                       <span>↗</span>
                     </a>
                   </div>

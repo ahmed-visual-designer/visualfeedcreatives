@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
-import { getLocalBoards, createLocalBoard, deleteLocalBoard } from '@/lib/boardStore'
+import { getLocalBoards, getBoardsAsync, createLocalBoard, deleteLocalBoard, subscribeBoards } from '@/lib/boardStore'
 import { Board, BoardItem } from '@/lib/types'
 import { getPlatformIcon } from '@/components/PlatformIcons'
 
@@ -66,7 +66,17 @@ export default function DashboardPage() {
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
-    setBoards(getLocalBoards())
+    let isMounted = true
+    getBoardsAsync().then((loaded) => {
+      if (isMounted) setBoards(loaded)
+    })
+    const unsub = subscribeBoards((updated) => {
+      if (isMounted) setBoards(updated)
+    })
+    return () => {
+      isMounted = false
+      unsub()
+    }
   }, [])
 
   function handleCreateBoard(e: React.FormEvent) {
@@ -98,12 +108,30 @@ export default function DashboardPage() {
 
       <main style={{ flex: 1, maxWidth: '1360px', width: '100%', margin: '0 auto', padding: '36px 28px 80px' }}>
         {/* Header section */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '36px', flexWrap: 'wrap', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
           <div>
-            <h1 style={{ fontFamily: 'Space Grotesk, sans-serif', fontSize: '30px', fontWeight: 800, letterSpacing: '-0.02em' }}>
-              My Mood Boards
-            </h1>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '15px', marginTop: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '6px' }}>
+              <h1 style={{ fontFamily: 'Space Grotesk, sans-serif', fontSize: '30px', fontWeight: 800, letterSpacing: '-0.02em' }}>
+                My Mood Boards
+              </h1>
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  color: '#065f46',
+                  background: 'rgba(16, 185, 129, 0.1)',
+                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                  padding: '3px 10px',
+                  borderRadius: 'var(--radius-full)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                }}
+              >
+                🔒 مساحة عمل خاصة ومعزولة 100%
+              </span>
+            </div>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>
               Curate, organize, and present visual directions across your creative campaigns.
             </p>
           </div>

@@ -1,3 +1,46 @@
+export function adaptQueryForPlatform(platformId: string, rawQuery?: string): string {
+  if (!rawQuery?.trim()) return ''
+  const trimmed = rawQuery.trim()
+
+  // For Cinematic / Film Frame platforms: Frameset & Film Grab
+  // Cinematography engines index scenes, subjects, and camera work, NOT ad/packaging formats
+  if (platformId === 'frameset' || platformId === 'filmgrab') {
+    const multiWordPhrases = [
+      'ui/ux', 'ui / ux', 'brand identity', 'visual identity', 'social media', '3d design', 'print ad',
+      'brand guidelines', 'logo design', 'packaging design', 'box mockup', 'takeout packaging',
+    ]
+
+    const singleWords = [
+      'ads', 'ad', 'advertising', 'commercial', 'commercials',
+      'poster', 'posters', 'billboard', 'billboards', 'banner', 'banners', 'flyer', 'flyers',
+      'packaging', 'package', 'packages', 'box', 'boxes', 'mockup', 'mockups', 'bottle', 'bottles', 'container', 'containers', 'pouch',
+      'branding', 'identity', 'guidelines', 'logo', 'logos', 'stationery', 'collateral',
+      'ui', 'ux', 'website', 'landing page', 'dashboard', 'interface',
+      'social', 'instagram', 'carousel', 'feed', 'post', 'posts', 'story', 'stories',
+      'typography', 'vector', 'graphic', 'graphics', 'design', 'designs', 'lookbook',
+    ]
+
+    let cleaned = trimmed
+    for (const phrase of multiWordPhrases) {
+      cleaned = cleaned.replace(new RegExp(`\\b${phrase.replace('/', '\\/')}\\b`, 'gi'), '')
+    }
+    for (const word of singleWords) {
+      cleaned = cleaned.replace(new RegExp(`\\b${word}\\b`, 'gi'), '')
+    }
+
+    cleaned = cleaned.replace(/[\/\-_]/g, ' ').replace(/\s+/g, ' ').trim()
+    return cleaned || trimmed
+  }
+
+  // For Advertising Campaign platform: Ads of the World
+  if (platformId === 'adsoftheworld') {
+    const cleaned = trimmed.replace(/\b(mockup|mockups|box|pouch|container|ui|ux|vector|identity)\b/gi, '').replace(/\s+/g, ' ').trim()
+    return cleaned || trimmed
+  }
+
+  return trimmed
+}
+
 export const PLATFORMS = [
   {
     id: 'yandex',
@@ -94,14 +137,18 @@ export const PLATFORMS = [
     name: 'Frameset',
     color: '#10B981',
     homeUrl: 'https://frameset.app/search',
-    searchUrl: (keyword?: string) =>
-      keyword?.trim()
-        ? `https://frameset.app/search?q=${encodeURIComponent(keyword.trim())}`
-        : 'https://frameset.app/search',
-    noLoginUrl: (keyword?: string) =>
-      keyword?.trim()
-        ? `https://www.google.com/search?tbm=isch&q=site:frameset.app+${encodeURIComponent(keyword.trim())}`
-        : 'https://frameset.app/search',
+    searchUrl: (keyword?: string) => {
+      const q = adaptQueryForPlatform('frameset', keyword)
+      return q
+        ? `https://frameset.app/search?q=${encodeURIComponent(q)}`
+        : 'https://frameset.app/search'
+    },
+    noLoginUrl: (keyword?: string) => {
+      const q = adaptQueryForPlatform('frameset', keyword)
+      return q
+        ? `https://www.google.com/search?tbm=isch&q=site:frameset.app+${encodeURIComponent(q)}`
+        : 'https://frameset.app/search'
+    },
     detectDomain: 'frameset.app',
   },
   {
@@ -124,14 +171,18 @@ export const PLATFORMS = [
     name: 'Ads of the World',
     color: '#F97316',
     homeUrl: 'https://www.adsoftheworld.com',
-    searchUrl: (keyword?: string) =>
-      keyword?.trim()
-        ? `https://www.adsoftheworld.com/search?search_api_fulltext=${encodeURIComponent(keyword.trim())}`
-        : 'https://www.adsoftheworld.com',
-    noLoginUrl: (keyword?: string) =>
-      keyword?.trim()
-        ? `https://www.google.com/search?tbm=isch&q=site:adsoftheworld.com+${encodeURIComponent(keyword.trim())}`
-        : 'https://www.adsoftheworld.com',
+    searchUrl: (keyword?: string) => {
+      const q = adaptQueryForPlatform('adsoftheworld', keyword)
+      return q
+        ? `https://www.adsoftheworld.com/search?search_api_fulltext=${encodeURIComponent(q)}`
+        : 'https://www.adsoftheworld.com'
+    },
+    noLoginUrl: (keyword?: string) => {
+      const q = adaptQueryForPlatform('adsoftheworld', keyword)
+      return q
+        ? `https://www.google.com/search?tbm=isch&q=site:adsoftheworld.com+${encodeURIComponent(q)}`
+        : 'https://www.adsoftheworld.com'
+    },
     detectDomain: 'adsoftheworld.com',
   },
   {
@@ -169,14 +220,18 @@ export const PLATFORMS = [
     name: 'Film Grab',
     color: '#F59E0B',
     homeUrl: 'https://film-grab.com',
-    searchUrl: (keyword?: string) =>
-      keyword?.trim()
-        ? `https://film-grab.com/?s=${encodeURIComponent(keyword.trim())}`
-        : 'https://film-grab.com',
-    noLoginUrl: (keyword?: string) =>
-      keyword?.trim()
-        ? `https://www.google.com/search?tbm=isch&q=site:film-grab.com+${encodeURIComponent(keyword.trim())}`
-        : 'https://film-grab.com',
+    searchUrl: (keyword?: string) => {
+      const q = adaptQueryForPlatform('filmgrab', keyword)
+      return q
+        ? `https://film-grab.com/?s=${encodeURIComponent(q)}`
+        : 'https://film-grab.com'
+    },
+    noLoginUrl: (keyword?: string) => {
+      const q = adaptQueryForPlatform('filmgrab', keyword)
+      return q
+        ? `https://www.google.com/search?tbm=isch&q=site:film-grab.com+${encodeURIComponent(q)}`
+        : 'https://film-grab.com'
+    },
     detectDomain: 'film-grab.com',
   },
 ] as const
@@ -192,14 +247,21 @@ export function getPlatformByDomain(url: string) {
   }
 }
 
-export const AD_TYPES = [
-  { value: 'engagement', label: 'Engagement & Social' },
-  { value: 'sales', label: 'Sales & Conversion' },
-  { value: 'awareness', label: 'Brand Awareness' },
-  { value: 'luxury', label: 'Luxury & High-End' },
-  { value: 'storytelling', label: 'Storytelling & Film' },
-  { value: 'product', label: 'Product Showcase' },
+// Deliverable / Category definitions that directly drive targeted keywords
+export const CREATIVE_CATEGORIES = [
+  { value: 'all', label: '⚡ All Deliverables (Balanced Ads & Design)' },
+  { value: 'packaging', label: '📦 Packaging & Unboxing Design' },
+  { value: 'branding', label: '🏷️ Branding & Visual Identity' },
+  { value: 'posters', label: '🖼️ Posters, Print & Billboard (OOH)' },
+  { value: 'social', label: '📱 Social Media & Feed Content' },
+  { value: 'commercial', label: '🎬 Commercial & Film Stills' },
+  { value: 'advertising', label: '📢 Creative Advertising Campaigns' },
+  { value: 'digital', label: '💻 UI / UX & Digital Interfaces' },
+  { value: '3d', label: '🔮 3D Concept Art & Renderings' },
+  { value: 'typography', label: '✒️ Typography & Editorial Layout' },
 ]
+
+export const AD_TYPES = CREATIVE_CATEGORIES
 
 export const INDUSTRIES = [
   { value: 'education', label: 'Education & Academics' },

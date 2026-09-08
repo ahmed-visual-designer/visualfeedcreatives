@@ -14,34 +14,62 @@ import {
   adaptQueryForPlatform,
 } from '@/lib/constants'
 
-export default function SearchPage() {
-  const [query, setQuery] = useState('')
-  const [adType, setAdType] = useState('')
-  const [industry, setIndustry] = useState('')
-  const [designStyle, setDesignStyle] = useState('')
-  const [targetAudience, setTargetAudience] = useState('')
-  const [targetPlatform, setTargetPlatform] = useState('')
+interface CustomPlatformItem {
+  id: string
+  name: string
+  color: string
+  homeUrl: string
+  searchUrlTemplate: string
+}
 
-  // Custom platforms state
-  const [customPlatforms, setCustomPlatforms] = useState<any[]>([])
+interface SearchSessionData {
+  query?: string
+  adType?: string
+  industry?: string
+  designStyle?: string
+  targetAudience?: string
+  targetPlatform?: string
+  keywords?: string[]
+  selectedKeyword?: string
+}
+
+function getSavedSearchSession(): SearchSessionData {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = sessionStorage.getItem('visualfeed_search_session_v1')
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    return {}
+  }
+}
+
+export default function SearchPage() {
+  const [query, setQuery] = useState<string>(() => getSavedSearchSession().query || '')
+  const [adType, setAdType] = useState<string>(() => getSavedSearchSession().adType || '')
+  const [industry, setIndustry] = useState<string>(() => getSavedSearchSession().industry || '')
+  const [designStyle, setDesignStyle] = useState<string>(() => getSavedSearchSession().designStyle || '')
+  const [targetAudience, setTargetAudience] = useState<string>(() => getSavedSearchSession().targetAudience || '')
+  const [targetPlatform, setTargetPlatform] = useState<string>(() => getSavedSearchSession().targetPlatform || '')
+
+  // Custom platforms state initialized lazily from localStorage
+  const [customPlatforms, setCustomPlatforms] = useState<CustomPlatformItem[]>(() => {
+    if (typeof window === 'undefined') return []
+    try {
+      const saved = localStorage.getItem('visualfeed_custom_platforms_v1')
+      return saved ? JSON.parse(saved) : []
+    } catch {
+      return []
+    }
+  })
   const [showAddPlatform, setShowAddPlatform] = useState(false)
   const [newPlatformName, setNewPlatformName] = useState('')
   const [newPlatformUrl, setNewPlatformUrl] = useState('')
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('visualfeed_custom_platforms_v1')
-      if (saved) {
-        setCustomPlatforms(JSON.parse(saved))
-      }
-    } catch (e) {}
-  }, [])
 
   function handleAddCustomPlatform(e: React.FormEvent) {
     e.preventDefault()
     if (!newPlatformName.trim() || !newPlatformUrl.trim()) return
 
-    const newPlatform = {
+    const newPlatform: CustomPlatformItem = {
       id: 'custom_' + Date.now(),
       name: newPlatformName.trim(),
       color: '#001f60',
@@ -51,7 +79,9 @@ export default function SearchPage() {
 
     const updated = [...customPlatforms, newPlatform]
     setCustomPlatforms(updated)
-    localStorage.setItem('visualfeed_custom_platforms_v1', JSON.stringify(updated))
+    try {
+      localStorage.setItem('visualfeed_custom_platforms_v1', JSON.stringify(updated))
+    } catch {}
     
     setNewPlatformName('')
     setNewPlatformUrl('')
@@ -73,11 +103,46 @@ export default function SearchPage() {
           : cp.homeUrl,
     }))
   ]
-  // Empty initial keywords (generated on user demand)
-  const [keywords, setKeywords] = useState<string[]>([])
-  const [selectedKeyword, setSelectedKeyword] = useState<string>('')
+
+  // Keywords state initialized lazily from sessionStorage
+  const [keywords, setKeywords] = useState<string[]>(() => getSavedSearchSession().keywords || [])
+  const [selectedKeyword, setSelectedKeyword] = useState<string>(() => getSavedSearchSession().selectedKeyword || '')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  // Automatically persist search session whenever any parameter or keyword changes
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        'visualfeed_search_session_v1',
+        JSON.stringify({
+          query,
+          adType,
+          industry,
+          designStyle,
+          targetAudience,
+          targetPlatform,
+          keywords,
+          selectedKeyword,
+        })
+      )
+    } catch {}
+  }, [query, adType, industry, designStyle, targetAudience, targetPlatform, keywords, selectedKeyword])
+
+  function handleClearSearch() {
+    setQuery('')
+    setAdType('')
+    setIndustry('')
+    setDesignStyle('')
+    setTargetAudience('')
+    setTargetPlatform('')
+    setKeywords([])
+    setSelectedKeyword('')
+    setError('')
+    try {
+      sessionStorage.removeItem('visualfeed_search_session_v1')
+    } catch {}
+  }
 
   // Effective search query: active selected keyword, or typed query
   const effectiveQuery = (selectedKeyword || query).trim()
@@ -116,8 +181,9 @@ export default function SearchPage() {
         setKeywords(data.keywords)
         setSelectedKeyword(data.keywords[0])
       }
-    } catch (err: any) {
-      setError(err.message || 'Error generating keywords. Please try again.')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Error generating keywords. Please try again.'
+      setError(msg)
     } finally {
       setLoading(false)
     }
@@ -182,7 +248,7 @@ export default function SearchPage() {
           <form onSubmit={handleGenerateKeywords} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {/* Main Input Row */}
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: '280px' }}>
+              <div style={{ flex: 1, minWidth: '280px', position: 'relative' }}>
                 <input
                   id="search-query-input"
                   type="text"
@@ -196,18 +262,48 @@ export default function SearchPage() {
                   placeholder="Enter campaign concept, brand, or theme.. (e.g. Educational campaign, Burger ad, Luxury perfume, Abaya fashion...)"
                   className="input-glass"
                   style={{
-                    padding: '14px 18px',
+                    width: '100%',
+                    padding: query ? '14px 42px 14px 18px' : '14px 18px',
                     fontSize: '15px',
                     borderRadius: 'var(--radius-md)',
                   }}
                 />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('')
+                      if (!keywords.includes(selectedKeyword)) {
+                        setSelectedKeyword('')
+                      }
+                    }}
+                    style={{
+                      position: 'absolute',
+                      right: '12px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      fontSize: '14px',
+                      padding: '4px 6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                    title="Clear input"
+                  >
+                    ✕
+                  </button>
+                )}
               </div>
               <button
                 id="generate-keywords-btn"
                 type="submit"
                 disabled={loading}
                 className="btn-primary"
-                style={{ padding: '14px 28px', fontSize: '15px', minWidth: '220px' }}
+                style={{ padding: '14px 28px', fontSize: '15px', minWidth: '200px' }}
               >
                 {loading ? (
                   <>
@@ -220,6 +316,26 @@ export default function SearchPage() {
                   </>
                 )}
               </button>
+              {(query || selectedKeyword || keywords.length > 0 || adType || industry || designStyle) && (
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="btn-ghost"
+                  style={{
+                    padding: '14px 20px',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: '#dc2626',
+                    border: '1px solid rgba(220, 38, 38, 0.25)',
+                    borderRadius: 'var(--radius-md)',
+                    background: 'rgba(220, 38, 38, 0.05)',
+                    whiteSpace: 'nowrap',
+                  }}
+                  title="Reset all search fields and generated keywords"
+                >
+                  ✕ Reset Search
+                </button>
+              )}
             </div>
 
             {/* Filters Row */}

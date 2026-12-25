@@ -4,6 +4,7 @@
 CREATE TABLE IF NOT EXISTS public.boards (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  owner_email TEXT,
   name TEXT NOT NULL,
   description TEXT,
   is_public BOOLEAN DEFAULT false,
@@ -64,3 +65,49 @@ CREATE POLICY "Anyone can view items on public boards"
       AND boards.is_public = true
     )
   );
+
+-- ============================================================================
+-- MIGRATION: Passwordless Email-Only Moodboard Sync (Mac <-> Mobile)
+-- Run this block once in Supabase SQL Editor if upgrading an existing database:
+-- ============================================================================
+ALTER TABLE public.boards ADD COLUMN IF NOT EXISTS owner_email TEXT;
+CREATE INDEX IF NOT EXISTS idx_boards_owner_email ON public.boards (owner_email);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'boards'
+      AND policyname = 'Passwordless email sync can manage boards'
+  ) THEN
+    CREATE POLICY "Passwordless email sync can manage boards"
+      ON public.boards
+      FOR ALL
+      USING (owner_email IS NOT NULL)
+      WITH CHECK (owner_email IS NOT NULL);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'board_items'
+      AND policyname = 'Passwordless email sync can manage items'
+  ) THEN
+    CREATE POLICY "Passwordless email sync can manage items"
+      ON public.board_items
+      FOR ALL
+      USING (
+        EXISTS (
+          SELECT 1 FROM public.boards
+          WHERE boards.id = board_items.board_id
+          AND boards.owner_email IS NOT NULL
+        )
+      )
+      WITH CHECK (
+        EXISTS (
+          SELECT 1 FROM public.boards
+          WHERE boards.id = board_items.board_id
+          AND boards.owner_email IS NOT NULL
+        )
+      );
+  END IF;
+END $$;

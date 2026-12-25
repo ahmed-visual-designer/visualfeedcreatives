@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Visual Feed – Visual Inspiration Research Tool',
-  description: 'Search, collect, and curate visual inspiration from Pinterest, Behance, Dribbble, and 10+ engines into curated mood boards.',
+  title: 'VisualFeed – Global Visual Inspiration Search',
+  description: 'Fast, lightweight visual feeding across 34+ global design engines from China, Japan, Korea, USA, UK, and Europe. Crafted by Ahmed Visual Designer.',
 }
 
 export default function RootLayout({

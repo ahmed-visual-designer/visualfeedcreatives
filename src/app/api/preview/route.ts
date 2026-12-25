@@ -137,6 +137,9 @@ export async function POST(request: Request) {
     // 3. Fallback: if no image was extracted, fallback to Unsplash aesthetic gradient placeholder or snapshot
     if (!imageUrl) {
       imageUrl = `https://image.thum.io/get/width/1000/crop/750/noanimate/${encodeURIComponent(trimmedUrl)}`
+    } else if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      // Proxy the image to bypass CORS and hotlink protection
+      imageUrl = `https://images.weserv.nl/?url=${encodeURIComponent(imageUrl)}&w=800&fit=inside`
     }
 
     return NextResponse.json({
@@ -148,7 +151,7 @@ export async function POST(request: Request) {
       platformId: detectedPlatform?.id || 'web',
       platformColor: detectedPlatform?.color || '#001f60',
     })
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error fetching link preview:', error)
     return NextResponse.json(
       { error: 'Failed to fetch link preview' },

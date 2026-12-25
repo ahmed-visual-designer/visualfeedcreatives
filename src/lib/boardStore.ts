@@ -1,12 +1,73 @@
 import { Board, BoardItem } from './types'
 
 const STORAGE_KEY = 'visualfeed_boards_v1'
+const SYNC_EMAIL_KEY = 'visualfeed_sync_email_v1'
 const DB_NAME = 'visualfeed_indexeddb_v1'
 const DB_VERSION = 1
 const STORE_NAME = 'boards'
 
 let inMemoryBoards: Board[] = []
 let isDbInitialized = false
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+function generateUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
+function normalizeBoardIds(board: Board, email?: string): Board {
+  const boardId = UUID_REGEX.test(board.id) ? board.id : generateUuid()
+  return {
+    ...board,
+    id: boardId,
+    owner_email: email || board.owner_email,
+    items: (board.items || []).map((item, idx) => ({
+      ...item,
+      id: UUID_REGEX.test(item.id) ? item.id : generateUuid(),
+      board_id: boardId,
+      position: item.position ?? idx,
+    })),
+  }
+}
+
+export function normalizeSyncEmail(raw: string): string {
+  return raw.trim().toLowerCase()
+}
+
+export function getSyncEmail(): string {
+  if (typeof window === 'undefined') return ''
+  try {
+    return localStorage.getItem(SYNC_EMAIL_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+export function setSyncEmail(raw: string): string {
+  const normalized = normalizeSyncEmail(raw)
+  if (typeof window !== 'undefined') {
+    try {
+      if (normalized) {
+        localStorage.setItem(SYNC_EMAIL_KEY, normalized)
+      } else {
+        localStorage.removeItem(SYNC_EMAIL_KEY)
+      }
+      window.dispatchEvent(new CustomEvent('visualfeed_sync_email_updated', { detail: normalized }))
+    } catch {}
+  }
+  return normalized
+}
+
+export function clearSyncEmail(): void {
+  setSyncEmail('')
+}
 
 // Seed in-memory cache from localStorage on initial script evaluation
 if (typeof window !== 'undefined') {
@@ -82,7 +143,6 @@ async function removeBoardFromDB(id: string): Promise<void> {
 function syncBackupToLocalStorage(boards: Board[]) {
   if (typeof window === 'undefined') return
   try {
-    // Only store metadata without huge base64 strings to keep localStorage healthy
     const sanitized = boards.map((b) => ({
       ...b,
       items: (b.items || []).map((item) => ({
@@ -93,6 +153,101 @@ function syncBackupToLocalStorage(boards: Board[]) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized))
   } catch {
     // QuotaExceededError is expected for large boards; IndexedDB holds the true full data
+  }
+}
+
+async function pushBoardToServer(board: Board): Promise<void> {
+  if (typeof window === 'undefined') return
+  const email = getSyncEmail()
+  if (!email) return
+  try {
+    const normalized = normalizeBoardIds(board, email)
+    await fetch('/api/boards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, board: normalized }),
+    })
+  } catch (err) {
+    console.warn('Background cloud sync failed (board kept locally):', err)
+  }
+}
+
+async function deleteBoardFromServer(id: string): Promise<void> {
+  if (typeof window === 'undefined') return
+  const email = getSyncEmail()
+  if (!email) return
+  try {
+    await fetch(`/api/boards?email=${encodeURIComponent(email)}&id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+  } catch (err) {
+    console.warn('Background cloud delete failed:', err)
+  }
+}
+
+export async function syncBoardsWithServer(explicitEmail?: string): Promise<{
+  configured: boolean
+  synced: boolean
+  boards: Board[]
+  error?: string
+}> {
+  await initBoardStore()
+  const email = normalizeSyncEmail(explicitEmail ?? getSyncEmail())
+  if (!email) {
+    return { configured: false, synced: false, boards: inMemoryBoards }
+  }
+
+  try {
+    const res = await fetch(`/api/boards?email=${encodeURIComponent(email)}`)
+    const data = await res.json()
+
+    if (!res.ok) {
+      return { configured: true, synced: false, boards: inMemoryBoards, error: data.error || 'Sync failed' }
+    }
+
+    if (!data.configured) {
+      return { configured: false, synced: false, boards: inMemoryBoards }
+    }
+
+    const remoteBoards: Board[] = Array.isArray(data.boards) ? data.boards : []
+    const mergedMap = new Map<string, Board>()
+
+    // 1. Seed map with remote boards
+    for (const rb of remoteBoards) {
+      mergedMap.set(rb.id, rb)
+    }
+
+    // 2. Merge local boards (upload any local-only or newer local boards)
+    const boardsToUpload: Board[] = []
+    for (const localRaw of inMemoryBoards) {
+      const localBoard = normalizeBoardIds(localRaw, email)
+      const remoteMatch = mergedMap.get(localBoard.id)
+      if (!remoteMatch) {
+        mergedMap.set(localBoard.id, localBoard)
+        boardsToUpload.push(localBoard)
+      } else {
+        const localTime = new Date(localBoard.updated_at || 0).getTime()
+        const remoteTime = new Date(remoteMatch.updated_at || 0).getTime()
+        if (localTime > remoteTime) {
+          mergedMap.set(localBoard.id, localBoard)
+          boardsToUpload.push(localBoard)
+        }
+      }
+    }
+
+    for (const up of boardsToUpload) {
+      await pushBoardToServer(up)
+    }
+
+    const merged = Array.from(mergedMap.values()).sort(
+      (a, b) => new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime()
+    )
+
+    saveLocalBoards(merged)
+    return { configured: true, synced: true, boards: merged }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Network error during sync'
+    return { configured: true, synced: false, boards: inMemoryBoards, error: msg }
   }
 }
 
@@ -115,7 +270,6 @@ export async function initBoardStore(): Promise<Board[]> {
     if (dbBoards && dbBoards.length > 0) {
       inMemoryBoards = dbBoards
     } else if (inMemoryBoards.length > 0) {
-      // Migrate from localStorage to IndexedDB
       const writeTx = db.transaction(STORE_NAME, 'readwrite')
       const writeStore = writeTx.objectStore(STORE_NAME)
       for (const b of inMemoryBoards) {
@@ -137,7 +291,6 @@ export async function initBoardStore(): Promise<Board[]> {
   }
 }
 
-// Auto-run init in browser
 if (typeof window !== 'undefined') {
   initBoardStore().catch(console.warn)
 }
@@ -187,8 +340,10 @@ export function saveLocalBoards(boards: Board[]) {
 
 export function createLocalBoard(name: string, description?: string): Board {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'board'
+  const syncEmail = getSyncEmail() || undefined
   const newBoard: Board = {
-    id: 'board_' + Date.now(),
+    id: generateUuid(),
+    owner_email: syncEmail,
     name,
     description: description || '',
     is_public: false,
@@ -202,6 +357,7 @@ export function createLocalBoard(name: string, description?: string): Board {
   persistBoardToDB(newBoard)
   syncBackupToLocalStorage(inMemoryBoards)
   notifyBoardsChanged()
+  pushBoardToServer(newBoard)
   return newBoard
 }
 
@@ -210,6 +366,7 @@ export function deleteLocalBoard(id: string) {
   removeBoardFromDB(id)
   syncBackupToLocalStorage(inMemoryBoards)
   notifyBoardsChanged()
+  deleteBoardFromServer(id)
 }
 
 export function addLocalItem(boardId: string, itemData: Partial<BoardItem>): BoardItem {
@@ -219,7 +376,7 @@ export function addLocalItem(boardId: string, itemData: Partial<BoardItem>): Boa
   if (!board.items) board.items = []
 
   const newItem: BoardItem = {
-    id: 'item_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+    id: generateUuid(),
     board_id: boardId,
     url: itemData.url || '',
     title: itemData.title || 'Untitled Reference',
@@ -238,6 +395,7 @@ export function addLocalItem(boardId: string, itemData: Partial<BoardItem>): Boa
   persistBoardToDB(board)
   syncBackupToLocalStorage(inMemoryBoards)
   notifyBoardsChanged()
+  pushBoardToServer(board)
   return newItem
 }
 
@@ -251,6 +409,7 @@ export function deleteLocalItem(boardId: string, itemId: string) {
   persistBoardToDB(board)
   syncBackupToLocalStorage(inMemoryBoards)
   notifyBoardsChanged()
+  pushBoardToServer(board)
 }
 
 export function updateLocalBoardItems(boardId: string, items: BoardItem[]) {
@@ -263,6 +422,7 @@ export function updateLocalBoardItems(boardId: string, items: BoardItem[]) {
   persistBoardToDB(board)
   syncBackupToLocalStorage(inMemoryBoards)
   notifyBoardsChanged()
+  pushBoardToServer(board)
 }
 
 export function toggleLocalBoardPublic(boardId: string, isPublic: boolean): Board | undefined {
@@ -275,6 +435,7 @@ export function toggleLocalBoardPublic(boardId: string, isPublic: boolean): Boar
   persistBoardToDB(board)
   syncBackupToLocalStorage(inMemoryBoards)
   notifyBoardsChanged()
+  pushBoardToServer(board)
   return board
 }
 

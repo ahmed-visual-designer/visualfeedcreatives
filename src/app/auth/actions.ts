@@ -22,8 +22,8 @@ export async function login(formData: FormData) {
       if (error) {
         return { error: error.message }
       }
-    } catch (err: any) {
-      return { error: err.message || 'Authentication failed' }
+    } catch (err: unknown) {
+      return { error: (err instanceof Error ? err.message : null) || 'Authentication failed' }
     }
   } else {
     // Seamless local demo session mode
@@ -59,8 +59,8 @@ export async function register(formData: FormData) {
       if (error) {
         return { error: error.message }
       }
-    } catch (err: any) {
-      return { error: err.message || 'Registration failed' }
+    } catch (err: unknown) {
+      return { error: (err instanceof Error ? err.message : null) || 'Registration failed' }
     }
   } else {
     // Seamless local demo session mode

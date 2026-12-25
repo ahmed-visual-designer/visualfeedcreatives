@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { getLocalBoards, addLocalItem, createLocalBoard } from '@/lib/boardStore'
+import { getBoardsAsync, getLocalBoards, addLocalItem, createLocalBoard } from '@/lib/boardStore'
 import { Board } from '@/lib/types'
 
 function SaveExtensionContent() {
@@ -20,10 +20,16 @@ function SaveExtensionContent() {
   const [newBoardName, setNewBoardName] = useState('')
 
   useEffect(() => {
-    const loaded = getLocalBoards()
-    setBoards(loaded)
-    if (loaded.length > 0) {
-      setSelectedBoardId(loaded[0].id)
+    let mounted = true
+    getBoardsAsync().then((loaded) => {
+      if (!mounted) return
+      setBoards(loaded)
+      if (loaded.length > 0) {
+        setSelectedBoardId(loaded[0].id)
+      }
+    })
+    return () => {
+      mounted = false
     }
   }, [])
 
